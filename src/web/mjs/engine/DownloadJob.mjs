@@ -50,6 +50,10 @@ export default class DownloadJob extends EventTarget {
             this.status = status;
             this.chapter.setStatus( status );
             this.chapter.manga.updateStatus();
+            if( status === statusDefinitions.completed ) {
+                // clear the failure tracking when the chapter download completed successfully
+                Engine.DownloadManager.clearDownloadFailure( this.chapter );
+            }
             this.dispatchEvent( new CustomEvent( events.updated, { detail: this } ) );
         }
     }
@@ -93,6 +97,7 @@ export default class DownloadJob extends EventTarget {
             } else {
                 this.errors.push( new Error( 'Page list is empty' ) );
             }
+            Engine.DownloadManager.recordDownloadFailure( this.chapter );
             this.setStatus( statusDefinitions.failed );
             this.setProgress( 100 );
             callback();
@@ -114,6 +119,7 @@ export default class DownloadJob extends EventTarget {
             this.errors.push(error);
             console.error(error, pages);
             this.setProgress(100);
+            Engine.DownloadManager.recordDownloadFailure( this.chapter );
             this.setStatus(statusDefinitions.failed);
             callback();
         }
@@ -301,6 +307,7 @@ export default class DownloadJob extends EventTarget {
              */
                 this.errors.push( error );
                 console.error( error, episode );
+                Engine.DownloadManager.recordDownloadFailure( this.chapter );
                 this.setProgress( 100 );
                 this.setStatus( statusDefinitions.failed );
                 callback();
@@ -374,6 +381,7 @@ export default class DownloadJob extends EventTarget {
             .catch( error => {
                 this.errors.push( error );
                 console.error( error, episode );
+                Engine.DownloadManager.recordDownloadFailure( this.chapter );
                 this.setProgress( 100 );
                 this.setStatus( statusDefinitions.failed );
                 callback();

@@ -167,6 +167,22 @@ export default class Settings extends EventTarget {
             value: false
         };
 
+        this.retryCooldownDays = {
+            label: 'Retry Cooldown',
+            description: [
+                'The number of days to wait before a failed chapter download is retried again during a batch update.',
+                'Failed chapter downloads will not be retried again before the cooldown has passed.',
+                'This can be overridden per website (connector) and per manga (series).',
+                '',
+                'Default: 7 days',
+                '⁽¹⁾ Restart required to take affect',
+            ].join('\n'),
+            input: types.numeric,
+            min: 1,
+            max: 365,
+            value: 7
+        };
+
         this.proxyRules = {
             label: 'Proxy Rules',
             description: [

@@ -369,7 +369,13 @@ export default class MangaUpdateManager extends EventTarget {
 
     _enqueueOrIgnoreChapter( chapter ) {
         switch ( chapter.status ) {
-            case 'failed': // intentional fallthrough
+            case 'failed': {
+                // a failed chapter download shall not be retried again before the cooldown has passed
+                if( this._downloadManager.hasRecentFailure( chapter ) ) {
+                    return false;
+                }
+                // no recent failure => intentional fallthrough to the available state
+            }
             case 'available':
                 this._downloadManager.addDownload( chapter );
                 return true;
