@@ -32,9 +32,7 @@ describe('Configuration', function() {
     });
 
     let expected = {
-        publicKey: 'publicKey',
         applicationProtocol: 'applicationProtocol',
-        applicationUpdateURL: 'applicationUpdateURL',
         connectorProtocol: 'connectorProtocol',
         applicationStartupURL: 'protocol://applicationStartupURL',
         applicationCacheDirectory: path.resolve('/home/.cache/hakuneko'),
@@ -56,20 +54,6 @@ describe('Configuration', function() {
         });
     });
 
-    describe('publicKey', function() {
-        it('should be valid after initialization', () => {
-            let testee = new Configuration(undefined);
-            expect(testee.publicKey.startsWith('-----BEGIN PUBLIC KEY-----')).toBeTruthy();
-            expect(testee.publicKey.endsWith('-----END PUBLIC KEY-----')).toBeTruthy();
-            expect(testee.publicKey.includes('owIDAQAB')).toBeTruthy();
-            expect(testee.publicKey.length).toEqual(450);
-        });
-        it('should not be overwritten by public key from options', () => {
-            let testee = new Configuration(expected);
-            expect(testee.publicKey).not.toEqual(expected.publicKey);
-        });
-    });
-
     describe('applicationProtocol', function() {
         it('should have default after initialization', () => {
             let testee = new Configuration(undefined);
@@ -78,17 +62,6 @@ describe('Configuration', function() {
         it('should be overwritten by startup URL from options', () => {
             let testee = new Configuration(expected);
             expect(testee.applicationProtocol).toEqual(expected.applicationStartupURL.split(':')[0]);
-        });
-    });
-
-    describe('applicationUpdateURL', function() {
-        it('should have default after initialization', () => {
-            let testee = new Configuration(undefined);
-            expect(testee.applicationUpdateURL).toEqual('https://manga-download.github.io/hakuneko/master/latest');
-        });
-        it('should be overwritten by update URL from options', () => {
-            let testee = new Configuration(expected);
-            expect(testee.applicationUpdateURL).toEqual(expected.applicationUpdateURL);
         });
     });
 

@@ -34,8 +34,6 @@ module.exports = class CommandlineArgumentExtractor {
         console.log(' ', process.execPath, '[OPTIONS]');
         console.log('');
         console.log('Options:');
-        console.log(' ', '-u, --update-url=<URL>     ', 'URL to be checked for web-application updates');
-        console.log(' ', '                           ', 'Default: "http://manga-download.github.io/hakuneko/{version}/latest"');
         console.log(' ', '--startup-url=<URL>        ', 'URL to the entrypoint of the web-application');
         console.log(' ', '                           ', 'Default: "hakuneko://cache/index.html"');
         console.log(' ', '-c, --cache-directory=<DIR>', 'Directory where the web-application is stored');
@@ -50,7 +48,6 @@ module.exports = class CommandlineArgumentExtractor {
      */
     get options() {
         return {
-            applicationUpdateURL:         this._get('--update-url') || this._get('-u'),
             applicationStartupURL:        this._get('--startup-url'),
             applicationCacheDirectory:    this._get('--cache-directory') || this._get('-c'),
             applicationUserDataDirectory: this._get('--user-directory')

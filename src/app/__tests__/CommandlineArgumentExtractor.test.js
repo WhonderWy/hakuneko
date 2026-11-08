@@ -46,19 +46,6 @@ describe('CommandlineArgumentExtractor', function() {
     });
 
     describe('options when containing argument', function() {
-
-        it('--update-url', () => {
-            let expected = 'https://raw.gihub.com/manga-downloader/releases/0.4.0/latest';
-            let testee = new CommandlineArgumentExtractor([`--update-url=${expected}`]);
-            expect(testee.options.applicationUpdateURL).toEqual(expected);
-        });
-
-        it('-u', () => {
-            let expected = 'https://raw.gihub.com/manga-downloader/releases/0.4.0/latest';
-            let testee = new CommandlineArgumentExtractor(['-u', expected]);
-            expect(testee.options.applicationUpdateURL).toEqual(expected);
-        });
-
         it('--startup-url', () => {
             let expected = 'cache://hakuneko/index.html';
             let testee = new CommandlineArgumentExtractor([`--startup-url=${expected}`]);
@@ -85,17 +72,6 @@ describe('CommandlineArgumentExtractor', function() {
     });
 
     describe('options when missing argument', function() {
-
-        it('--update-url', () => {
-            let testee = new CommandlineArgumentExtractor([]);
-            expect(testee.options.applicationUpdateURL).toEqual(undefined);
-        });
-
-        it('-u', () => {
-            let testee = new CommandlineArgumentExtractor([]);
-            expect(testee.options.applicationUpdateURL).toEqual(undefined);
-        });
-
         it('--startup-url', () => {
             let testee = new CommandlineArgumentExtractor([]);
             expect(testee.options.applicationStartupURL).toEqual(undefined);
