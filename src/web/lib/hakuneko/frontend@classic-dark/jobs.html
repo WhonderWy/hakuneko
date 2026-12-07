@@ -85,6 +85,10 @@
             .toggle-bookmark-chapters-update.active {
                 color: var(--update-bookmark-chapters-stop-color) !important;
             }
+            .suspended-connectors {
+                padding-left: 1em;
+                color: var(--update-bookmark-chapters-stop-color);
+            }
         </style>
         <div class$="list [[ getListClass(popupVisibility) ]]">
             <table cellpadding="0">
@@ -114,6 +118,9 @@
                 <template is="dom-if" if="[[ updateBookmarkChaptersStatus ]]">
                     <span class="update-bookmark-chapters-status" title$="[[ updateBookmarkChaptersStatus.details ]]">[[ updateBookmarkChaptersStatus.status ]]</span>
                 </template>
+            </div>
+            <div class$="suspended-connectors [[ getSuspendedConnectorsClass(suspendedConnectorsCount) ]]" title$="[[ suspendedConnectorsTitle ]]">
+                <i class="fas fa-fw fa-pause-circle"></i> [[ suspendedConnectorsCount ]] suspended
             </div>
             <div class="status">[[ jobList.length ]] Download(s)</div>
         </div>
@@ -168,6 +175,40 @@
                 // HACK force evaluating property updateBookmarkChaptersStatus (to properly update title attributes in HTML)
                 this.notifyPath('updateBookmarkChaptersStatus', {});
                 this.notifyPath('updateBookmarkChaptersStatus', undefined);
+                // suspended connectors are skipped during batch downloads (update all bookmarked mangas)
+                this.suspendedConnectorsCount = 0;
+                this.suspendedConnectorsTitle = '';
+                this.refreshSuspendedConnectors();
+                // refresh the suspended connectors badge when the suspension changes (e.g. in the website selection)
+                document.addEventListener( EventListener.onSuspendedConnectorsChanged, () => this.refreshSuspendedConnectors() );
+            }
+
+            /**
+             * Refresh the suspended connectors badge from the download manager.
+             */
+            refreshSuspendedConnectors() {
+                let suspendedConnectors = Engine.DownloadManager.getSuspendedConnectors();
+                this.set( 'suspendedConnectorsCount', suspendedConnectors.length );
+                let title = suspendedConnectors.map( entry => {
+                    let reason = 'failing for a long time';
+                    if( entry.manual ) {
+                        reason = 'suspended manually';
+                    } else if( typeof entry.failedSince === 'number' && entry.failedSince > 0 ) {
+                        reason = 'failing since ' + ( new Date( entry.failedSince ) ).toLocaleDateString();
+                    }
+                    return entry.label + ' (' + reason + ')';
+                } ).join( '\n' );
+                this.set( 'suspendedConnectorsTitle', suspendedConnectors.length > 0 ?
+                    'Suspended from batch downloads (update all bookmarked mangas):\n' + title :
+                    '' );
+            }
+
+            /**
+             * CSS class for the suspended connectors badge.
+             * The badge is only visible when at least one connector is suspended.
+             */
+            getSuspendedConnectorsClass( count ) {
+                return ( count > 0 ? 'show' : 'hide' );
             }
 
             /**
@@ -240,6 +281,10 @@
              */
             onDownloadStatusUpdated( e ) {
                 let job = e.detail;
+                // a completed or failed download may have changed the suspension state of the connector
+                if( job.status === 'completed' || job.status === 'failed' ) {
+                    this.refreshSuspendedConnectors();
+                }
                 let index = this.jobList.indexOf( job );
                 if( index > -1 )  {
                     // force an UI update of the changed job
@@ -305,6 +350,9 @@
              *
              */
             onUpdateBookmarkChaptersProgress( e ) {
+
+                // updating bookmarked mangas may have changed the suspension state of connectors
+                this.refreshSuspendedConnectors();
 
                 let data = e.detail;
                 if( data.complete){

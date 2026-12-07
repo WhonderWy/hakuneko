@@ -234,6 +234,13 @@ export default class MangaUpdateManager extends EventTarget {
                 }
                 let manga = this._updateMangasList[i];
 
+                // skip connectors that are suspended (manually or by failing for a long time)
+                // => only batch downloads are affected; downloads of single series and individual chapters are not
+                if( this._downloadManager.isConnectorSuspended( manga.connector.id ) ) {
+                    console.info( `Skipping "${manga.title}" (${manga.connector.label}): the connector is suspended from batch downloads` );
+                    continue;
+                }
+
                 this.dispatchEvent( new CustomEvent( events.progress, { detail: {
                     state: 'step',
                     current: i + 1,

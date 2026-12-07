@@ -151,6 +151,11 @@ export default class Manga extends EventTarget {
             .catch( error => {
                 // TODO: remove log ... ?
                 console.warn( '_getUpdatedChaptersFromWebsite', error );
+                // the chapter list could not be loaded from the website => track the failure on the connector level
+                // (a completely unreachable website would otherwise never create any download job failures)
+                if( Engine.DownloadManager && this.connector ) {
+                    Engine.DownloadManager.recordConnectorFailure( this.connector );
+                }
                 return Promise.resolve( this.chapterCache || [] );
             } );
     }

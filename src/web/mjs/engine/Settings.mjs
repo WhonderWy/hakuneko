@@ -183,6 +183,25 @@ export default class Settings extends EventTarget {
             value: 7
         };
 
+        this.failedConnectorThresholdDays = {
+            label: 'Failed Connector Threshold',
+            description: [
+                'The number of days a website (connector) may keep failing without a successful download',
+                'before it is suspended and skipped during batch updates (update all bookmarked mangas).',
+                'A successful download ends the failure streak and activates the website again.',
+                '',
+                'Individual chapter downloads and downloads of single series are not affected by this suspension.',
+                'Suspended connectors can be managed in the website selection (pause icon) and are listed',
+                'in the "suspendedConnectors" file inside the user data directory.',
+                '',
+                'Default: 30 days'
+            ].join('\n'),
+            input: types.numeric,
+            min: 1,
+            max: 365,
+            value: 30
+        };
+
         this.proxyRules = {
             label: 'Proxy Rules',
             description: [

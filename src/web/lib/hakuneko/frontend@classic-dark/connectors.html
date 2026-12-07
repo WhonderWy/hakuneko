@@ -156,6 +156,15 @@
             .tagSelected {
                 background-color: var(--connector-tag-selected) !important;
             }
+            .suspended {
+                cursor: pointer;
+                color: var(--update-bookmark-chapters-stop-color);
+            }
+            .tagSuspended {
+                color: var(--update-bookmark-chapters-stop-color);
+                border: var(--connector-tag-border);
+                background-color: transparent;
+            }
         </style>
         <input type="text" class="button" on-click="showPopup" value$="[[ selectedConnector.label ]]" readonly />
         <div class$="popup [[ getPopupClass(popupVisibility) ]]">
@@ -197,6 +206,7 @@
                                     <div class="heading">
                                         <div class="title">[[ item.label ]]</div>
                                         <div class="control">
+                                            <i class$="[[ getSuspendClass(item) ]]" title$="[[ getSuspendTitle(item) ]]" on-click="toggleSuspend"></i>
                                             <i class$="fas fa-sign-in-alt link [[ getLoginClass(item.links) ]]" title="Click to open the login page" on-click="openLogin"></i>
                                             <i class$="fas fa-coffee link [[ getDonationClass(item.links) ]]" title="Click to open the donation page" on-click="openDonation"></i>
                                             <i class="fas fa-external-link-square-alt link active" title="Click to open the website in a new window&#10;This can be useful for various taks e.g.&#10;&#10;&#8226; Check / Investigate the website status&#10;&#8226; Bypass CloudFlare protection&#10;&#8226; Unlock a Captcha" on-click="openWebsite"></i>
@@ -205,6 +215,9 @@
                                     <div>
                                         <template is="dom-repeat" items="[[ item.tags ]]">
                                             <span class="tag">[[ item ]]</span>
+                                        </template>
+                                        <template is="dom-if" if="[[ isSuspended(item) ]]">
+                                            <span class="tag tagSuspended" title="This website is suspended and skipped during batch downloads (update all bookmarked mangas)">suspended</span>
                                         </template>
                                     </div>
                                 </div>
@@ -252,6 +265,77 @@
                 this.set( 'connectorList', Engine.Connectors );
                 this.tags = this.getAvailableTags();
                 this.selectedTags = [];
+                // suspended connectors are skipped during batch downloads (update all bookmarked mangas)
+                this.suspendedMap = {};
+                this.refreshSuspendedConnectors();
+                // refresh the suspended state when it changes (e.g. after the storage has been loaded)
+                document.addEventListener( EventListener.onSuspendedConnectorsChanged, () => this.refreshSuspendedConnectors() );
+            }
+
+            /**
+             * Refresh the suspended connectors state from the download manager.
+             */
+            refreshSuspendedConnectors() {
+                let suspendedConnectors = Engine.DownloadManager.getSuspendedConnectors();
+                let suspendedMap = {};
+                suspendedConnectors.forEach( entry => {
+                    suspendedMap[entry.id] = entry;
+                } );
+                this.suspendedMap = suspendedMap;
+                // force an UI update of the connector cards (the suspended state is not a Polymer property)
+                this.set( 'connectorList', this.connectorList.slice() );
+            }
+
+            /**
+             * Check if the given connector is suspended (skipped during batch downloads).
+             */
+            isSuspended( connector ) {
+                return !!( this.suspendedMap && connector && this.suspendedMap[connector.id] );
+            }
+
+            /**
+             * CSS classes and icon for the suspend/activate button of the given connector.
+             */
+            getSuspendClass( connector ) {
+                return ( this.isSuspended( connector ) ? 'fas fa-play-circle link suspended' : 'fas fa-pause-circle link active' );
+            }
+
+            /**
+             * Tooltip for the suspend/activate button of the given connector.
+             */
+            getSuspendTitle( connector ) {
+                let entry = ( this.suspendedMap && connector ) ? this.suspendedMap[connector.id] : undefined;
+                if( !entry ) {
+                    return [
+                        'Click to suspend this website',
+                        'It will be skipped during batch downloads (update all bookmarked mangas)',
+                        'Individual downloads are not affected'
+                    ].join( '\n' );
+                }
+                let reason = 'failing for a long time';
+                if( entry.manual ) {
+                    reason = 'suspended manually';
+                } else if( typeof entry.failedSince === 'number' && entry.failedSince > 0 ) {
+                    reason = 'failing since ' + ( new Date( entry.failedSince ) ).toLocaleDateString();
+                }
+                return [
+                    'This website is suspended (' + reason + ')',
+                    'Click to activate it for batch downloads'
+                ].join( '\n' );
+            }
+
+            /**
+             * Suspend or activate the given connector for batch downloads.
+             */
+            toggleSuspend( evt ) {
+                let connector = evt.model.item;
+                let suspended = this.isSuspended( connector );
+                Engine.DownloadManager.setConnectorSuspended( connector.id, !suspended );
+                // refresh this UI element and notify other UI elements (e.g. the download list)
+                this.refreshSuspendedConnectors();
+                document.dispatchEvent( new CustomEvent( EventListener.onSuspendedConnectorsChanged ) );
+                evt.cancelBubble = true;
+                evt.stopPropagation();
             }
 
             /**
@@ -283,6 +367,7 @@
              */
             showPopup() {
                 //this.clearFilters();
+                this.refreshSuspendedConnectors();
                 this.set( 'popupVisibility', true );
                 //this.set( 'connectorPattern', '' );
                 this.$.connectorPattern.select();

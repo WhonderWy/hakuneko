@@ -9,7 +9,8 @@ export default class Enums {
             onChapterStatusChanged:   'onChapterStatusChanged', // ...
             onSelectChapter:          'onSelectChapter',
             onSelectConnector:        'onSelectConnector',
-            onSelectManga:            'onSelectManga'
+            onSelectManga:            'onSelectManga',
+            onSuspendedConnectorsChanged: 'onSuspendedConnectorsChanged'
         };
     }
 }
